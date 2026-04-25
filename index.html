@@ -24,7 +24,6 @@
             margin: 0 auto;
         }
 
-        /* Header */
         .header {
             text-align: center;
             margin-bottom: 24px;
@@ -44,7 +43,6 @@
             margin-top: 4px;
         }
 
-        /* Status Bar */
         .status-bar {
             display: flex;
             justify-content: space-between;
@@ -59,36 +57,6 @@
             border: 1px solid #2a4a7a;
         }
 
-        .status-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        /* Tombol */
-        .refresh-btn {
-            background: linear-gradient(135deg, #2a4a7a, #1a3a5c);
-            border: none;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 40px;
-            cursor: pointer;
-            font-weight: bold;
-            width: 100%;
-            margin-bottom: 20px;
-            font-size: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: 0.2s;
-        }
-
-        .refresh-btn:active {
-            transform: scale(0.97);
-        }
-
-        /* Filter Kategori */
         .filter-bar {
             display: flex;
             gap: 8px;
@@ -112,7 +80,27 @@
             border-color: #4a9eff;
         }
 
-        /* Kartu Berita */
+        .refresh-btn {
+            background: linear-gradient(135deg, #2a4a7a, #1a3a5c);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.97);
+        }
+
         .news-card {
             background: rgba(18, 18, 42, 0.9);
             backdrop-filter: blur(10px);
@@ -120,7 +108,6 @@
             padding: 16px;
             margin-bottom: 12px;
             border: 1px solid #2a4a7a;
-            transition: 0.2s;
         }
 
         .news-title {
@@ -142,9 +129,12 @@
 
         .news-summary {
             font-size: 0.75rem;
-            opacity: 0.8;
+            opacity: 0.9;
             margin-bottom: 14px;
             line-height: 1.5;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 12px;
         }
 
         .send-btn {
@@ -159,14 +149,12 @@
             align-items: center;
             gap: 8px;
             font-weight: bold;
-            transition: 0.2s;
         }
 
         .send-btn:active {
             transform: scale(0.96);
         }
 
-        /* Loading */
         .loading {
             text-align: center;
             padding: 40px;
@@ -186,7 +174,6 @@
             to { transform: rotate(360deg); }
         }
 
-        /* Toast notifikasi */
         .toast {
             position: fixed;
             bottom: 20px;
@@ -199,10 +186,6 @@
             animation: fadeInUp 0.3s ease;
             z-index: 1000;
             font-size: 0.85rem;
-        }
-
-        .toast.error {
-            background: #4a1a1a;
         }
 
         @keyframes fadeInUp {
@@ -224,12 +207,13 @@
             padding-bottom: 20px;
         }
 
-        /* Jumlah berita */
-        .news-count {
-            font-size: 0.7rem;
-            background: #2a4a7a30;
-            padding: 4px 10px;
-            border-radius: 20px;
+        .copy-notice {
+            background: #1a2a4a;
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            text-align: center;
+            margin-bottom: 12px;
         }
     </style>
 </head>
@@ -240,10 +224,14 @@
             <div class="slogan">"Exploring the Universe, Creating the Future"</div>
         </div>
 
+        <div class="copy-notice">
+            📋 Tips: Klik tombol "Salin Pesan" → Paste ke WhatsApp Group COA
+        </div>
+
         <div class="status-bar">
-            <span class="status-item">📡 Sumber: <strong id="sourceCount">0</strong> RSS</span>
-            <span class="status-item">📰 Berita: <strong id="newsCount">0</strong></span>
-            <span class="status-item">🕐 Update: <strong id="updateTime">-</strong></span>
+            <span>📡 Sumber: <strong id="sourceCount">0</strong></span>
+            <span>📰 Berita: <strong id="newsCount">0</strong></span>
+            <span>🕐 Update: <strong id="updateTime">-</strong></span>
         </div>
 
         <div class="filter-bar" id="filterBar">
@@ -273,11 +261,10 @@
     <div id="toast" style="display: none;"></div>
 
     <script>
-        // Grup WhatsApp tujuan
+        // Grup WhatsApp tujuan (untuk instruksi)
         const GROUP_NAME = "Berita COA";
-        const ADMIN_NUMBER = "6283164392936"; // GANTI DENGAN NOMOR KAMU
 
-        // Sumber berita (RSS Feed)
+        // Sumber berita
         const newsSources = [
             { name: 'Kompas', url: 'https://api.rss2json.com/v1/api.json?rss_url=https://rss.kompas.com/', category: 'Umum' },
             { name: 'Detik', url: 'https://api.rss2json.com/v1/api.json?rss_url=https://rss.detik.com/index.php/news', category: 'Umum' },
@@ -294,7 +281,13 @@
         let allNews = [];
         let currentCategory = "Semua";
 
-        // Fungsi ambil berita
+        // Bersihkan HTML dari teks
+        function cleanText(text) {
+            if (!text) return '';
+            return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        }
+
+        // Ambil berita
         async function fetchAllNews() {
             const loadingDiv = document.getElementById('newsList');
             loadingDiv.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Mengambil berita terbaru...</div></div>';
@@ -306,12 +299,12 @@
                     
                     if (data && data.items && data.items.length > 0) {
                         return data.items.slice(0, 3).map(item => ({
-                            title: item.title || 'Tidak ada judul',
+                            title: cleanText(item.title) || 'Tidak ada judul',
                             link: item.link || '#',
                             source: source.name,
                             category: source.category,
                             pubDate: item.pubDate || new Date().toISOString(),
-                            summary: item.description ? item.description.replace(/<[^>]*>/g, '').substring(0, 200) + '...' : 'Klik link untuk baca selengkapnya'
+                            summary: cleanText(item.description) || 'Klik link untuk baca selengkapnya'
                         }));
                     }
                 } catch (error) {
@@ -323,10 +316,8 @@
             const results = await Promise.all(newsPromises);
             allNews = results.flat();
             
-            // Urutkan dari terbaru
             allNews.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
             
-            // Update status
             document.getElementById('sourceCount').innerText = newsSources.length;
             document.getElementById('newsCount').innerText = allNews.length;
             document.getElementById('updateTime').innerText = new Date().toLocaleTimeString('id-ID');
@@ -334,7 +325,56 @@
             renderNews();
         }
 
-        // Render berita ke halaman
+        // Format pesan untuk WhatsApp (FULL, tidak dipotong)
+        function formatWAMessage(news) {
+            return `📰 *BERITA DARI COA* 📰\n\n` +
+                `✨ *${news.title}*\n\n` +
+                `📡 *Sumber:* ${news.source}\n` +
+                `📂 *Kategori:* ${news.category}\n\n` +
+                `📝 *Ringkasan:*\n${news.summary}\n\n` +
+                `🔗 *Baca selengkapnya:* ${news.link}\n\n` +
+                `━━━━━━━━━━━━━━━━━━━━━\n` +
+                `🚀 *Creator Of Astronomy*\n` +
+                `"Exploring the Universe, Creating the Future"`;
+        }
+
+        // Salin ke clipboard
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (err) {
+                // Fallback untuk HP
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                return true;
+            }
+        }
+
+        // Kirim ke WA (copy pesan, bukan kirim otomatis)
+        async function sendToWA(index) {
+            const filteredNews = currentCategory === "Semua" 
+                ? allNews 
+                : allNews.filter(news => news.category === currentCategory);
+            
+            const news = filteredNews[index];
+            if (!news) return;
+            
+            const message = formatWAMessage(news);
+            const success = await copyToClipboard(message);
+            
+            if (success) {
+                showToast('✅ Pesan berhasil disalin! Sekarang paste ke WhatsApp Group COA', false);
+            } else {
+                showToast('❌ Gagal menyalin, coba manual', true);
+            }
+        }
+
+        // Render berita
         function renderNews() {
             const filteredNews = currentCategory === "Semua" 
                 ? allNews 
@@ -347,51 +387,31 @@
                 return;
             }
             
-            newsListDiv.innerHTML = filteredNews.map((news, index) => `
-                <div class="news-card" data-id="${index}">
-                    <div class="news-title">${escapeHtml(news.title)}</div>
-                    <div class="news-meta">
-                        <span>📍 ${escapeHtml(news.source)}</span>
-                        <span>📂 ${escapeHtml(news.category)}</span>
-                        <span>🕐 ${formatDate(news.pubDate)}</span>
+            newsListDiv.innerHTML = filteredNews.map((news, idx) => {
+                // Tampilkan ringkasan FULL (tidak dipotong)
+                const displaySummary = news.summary.length > 300 ? news.summary.substring(0, 300) + '...' : news.summary;
+                
+                return `
+                    <div class="news-card" data-idx="${idx}">
+                        <div class="news-title">📰 ${escapeHtml(news.title)}</div>
+                        <div class="news-meta">
+                            <span>📍 ${escapeHtml(news.source)}</span>
+                            <span>📂 ${escapeHtml(news.category)}</span>
+                            <span>🕐 ${formatDate(news.pubDate)}</span>
+                        </div>
+                        <div class="news-summary">
+                            ${escapeHtml(displaySummary)}
+                        </div>
+                        <button class="send-btn" onclick="sendToWA(${idx})">
+                            📋 Salin Pesan ke Clipboard
+                        </button>
                     </div>
-                    <div class="news-summary">${escapeHtml(news.summary)}</div>
-                    <button class="send-btn" onclick="sendToWA(${index})">
-                        📤 Kirim ke Grup WhatsApp
-                    </button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
-        // Kirim ke WhatsApp
-        function sendToWA(index) {
-            const filteredNews = currentCategory === "Semua" 
-                ? allNews 
-                : allNews.filter(news => news.category === currentCategory);
-            
-            const news = filteredNews[index];
-            if (!news) return;
-            
-            const message = `📰 *BERITA DARI COA* 📰\n\n` +
-                `✨ *${news.title}*\n\n` +
-                `📡 *Sumber:* ${news.source}\n` +
-                `📂 *Kategori:* ${news.category}\n\n` +
-                `📝 *Ringkasan:*\n${news.summary}\n\n` +
-                `🔗 *Baca selengkapnya:* ${news.link}\n\n` +
-                `━━━━━━━━━━━━━━━━━━━━━\n` +
-                `🚀 *Creator Of Astronomy*\n` +
-                `"Exploring the Universe, Creating the Future"`;
-            
-            const waLink = `https://wa.me/${ADMIN_NUMBER}?text=${encodeURIComponent(message)}`;
-            
-            // Buka WhatsApp
-            window.open(waLink, '_blank');
-            
-            showToast('📱 Membuka WhatsApp... Kirim pesan ke grup COA', false);
-        }
-
-        // Fungsi bantuan
         function escapeHtml(text) {
+            if (!text) return '';
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
@@ -409,7 +429,7 @@
         function showToast(message, isError = false) {
             const toast = document.getElementById('toast');
             toast.textContent = message;
-            toast.className = isError ? 'toast error' : 'toast';
+            toast.style.backgroundColor = isError ? '#4a1a1a' : '#1a3a2a';
             toast.style.display = 'block';
             setTimeout(() => {
                 toast.style.display = 'none';
@@ -426,16 +446,12 @@
             });
         });
 
-        // Refresh button
         document.getElementById('refreshBtn').addEventListener('click', () => {
             fetchAllNews();
         });
 
-        // Load berita pertama kali
         fetchAllNews();
-        
-        // Auto refresh setiap 10 menit
         setInterval(fetchAllNews, 10 * 60 * 1000);
     </script>
 </body>
-  </html>
+    </html>
